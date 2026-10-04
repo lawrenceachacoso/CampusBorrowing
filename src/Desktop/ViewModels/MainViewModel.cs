@@ -6,6 +6,7 @@ using CampusBorrowing.Application.Interfaces;
 using CampusBorrowing.Application.Services;
 using CampusBorrowing.Domain;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CampusBorrowing.Application.Models;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CampusBorrowing.Desktop.ViewModels;
@@ -18,13 +19,14 @@ public partial class MainViewModel : ViewModelBase
     private readonly IBorrowingRepository _borrowingRepository;
 
     public ObservableCollection<Equipment> EquipmentList { get; } = new();
-    public ObservableCollection<Borrowing> ActiveBorrowings { get; } = new();
+    public ObservableCollection<ActiveBorrowingDetails> ActiveBorrowings { get; } = new();
+
 
     [ObservableProperty]
     private Equipment? _selectedEquipment;
 
     [ObservableProperty]
-    private Borrowing? _selectedBorrowing;
+    private ActiveBorrowingDetails? _selectedBorrowing;
 
     [ObservableProperty]
     private string _statusMessage = string.Empty;
@@ -63,7 +65,7 @@ public partial class MainViewModel : ViewModelBase
         _equipmentRepository = equipmentRepository;
         _borrowingRepository = borrowingRepository;
 
-        _ = LoadEquipmentAsync();
+        _ = InitializeAsync();
     }
 
     private async Task LoadEquipmentAsync()
@@ -72,6 +74,11 @@ public partial class MainViewModel : ViewModelBase
         EquipmentList.Clear();
         foreach (var item in equipment)
             EquipmentList.Add(item);
+    }
+    private async Task InitializeAsync()
+    {
+        await LoadEquipmentAsync();
+        await RefreshActiveBorrowingsAsync();
     }
 
     [RelayCommand]
@@ -109,7 +116,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        var result = await _returnService.ReturnAsync(SelectedBorrowing.Id);
+        var result = await _returnService.ReturnAsync(SelectedBorrowing.BorrowingId);
 
         if (result.Success)
         {
@@ -125,7 +132,7 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task RefreshActiveBorrowingsAsync()
     {
-        var active = await _borrowingRepository.GetActiveBorrowingByStudentAsync(StudentIdInput);
+        var active = await _borrowingRepository.GetActiveBorrowingDetailsAsync();
         ActiveBorrowings.Clear();
         foreach (var b in active)
             ActiveBorrowings.Add(b);
