@@ -24,6 +24,9 @@ public class InMemoryEquipmentRepository : IEquipmentRepository
     {
         return Task.FromResult(_equipment);
     }
+
+    public Task<List<Equipment>> GetAvailableAsync()
+        => Task.FromResult(_equipment.Where(e => e.Availability).ToList());
+
     public Task UpdateAsync(Equipment equipment) => Task.CompletedTask;
-    
 }

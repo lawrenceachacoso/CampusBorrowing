@@ -39,6 +39,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isBorrowingsViewActive = false;
 
+    [ObservableProperty]
+    private bool _showAvailableOnly;
+
+    partial void OnShowAvailableOnlyChanged(bool value) => _ = LoadEquipmentAsync();
+
     [RelayCommand]
     private void ShowEquipment()
     {
@@ -70,7 +75,9 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task LoadEquipmentAsync()
     {
-        var equipment = await _equipmentRepository.GetAllAsync();
+        var equipment = ShowAvailableOnly
+        ? await _equipmentRepository.GetAvailableAsync()
+        : await _equipmentRepository.GetAllAsync();
         EquipmentList.Clear();
         foreach (var item in equipment)
             EquipmentList.Add(item);

@@ -33,4 +33,12 @@ public class EfEquipmentRepository : IEquipmentRepository
         _context.Equipment.Update(equipment);
         await _context.SaveChangesAsync();
     }
+    public async Task<List<Equipment>> GetAvailableAsync()
+    {
+        return await _context.Equipment
+            .AsNoTracking()
+            .Where(e => e.Availability)
+            .OrderBy(e => e.Name)
+            .ToListAsync();
+    }   
 }
