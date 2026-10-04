@@ -1,5 +1,6 @@
 using CampusBorrowing.Domain;
 using CampusBorrowing.Application.Interfaces;
+using CampusBorrowing.Application.Models;
 
 namespace CampusBorrowing.Infrastructure.Repositories;
 
@@ -27,4 +28,14 @@ public class InMemoryBorrowingRepository : IBorrowingRepository
         return Task.CompletedTask;
     }
     public Task UpdateAsync(Borrowing borrowing) => Task.CompletedTask;
+
+    public Task<int> CountActiveByStudentAsync(int studentId)
+    {
+        var count = _borrowings.Count(b => b.StudentId == studentId && b.Status == BorrowingStatus.Active);
+        return Task.FromResult(count);
+    }
+
+
+    public Task<List<ActiveBorrowingDetails>> GetActiveBorrowingDetailsAsync()
+        => Task.FromResult(new List<ActiveBorrowingDetails>());
 }

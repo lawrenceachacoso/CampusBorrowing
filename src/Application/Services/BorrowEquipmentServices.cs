@@ -36,8 +36,8 @@ public class BorrowEquipmentService
         if (!equipment.Availability)
             return BorrowEquipmentResult.Failed("Equipment is not available.");
 
-        var activeBorrowings = await _borrowingRepository.GetActiveBorrowingByStudentAsync(studentId);
-        if (activeBorrowings.Count >= MaxActiveBorrowings)
+        var activeCount = await _borrowingRepository.CountActiveByStudentAsync(studentId);
+        if (activeCount >= MaxActiveBorrowings)
             return BorrowEquipmentResult.Failed("Student has reached the maximum number of active borrowings.");
 
         var borrowing = new Borrowing(
