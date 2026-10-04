@@ -8,6 +8,7 @@ using CampusBorrowing.Desktop.ViewModels;
 using CampusBorrowing.Desktop.Views;
 using CampusBorrowing.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
+using CampusBorrowing.Infrastructure;
 
 namespace CampusBorrowing.Desktop;
 
@@ -24,14 +25,22 @@ public partial class App : Avalonia.Application
     {
         var services = new ServiceCollection();
         ConfigureServices(services);
-        Services = services.BuildServiceProvider();
+        Services = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true
+        });
+
+        Services.ApplyMigrations();
+
+        var scope = Services.CreateScope();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow
             {
-                DataContext = Services.GetRequiredService<MainViewModel>(),
+                DataContext = scope.ServiceProvider.GetRequiredService<MainViewModel>(),
             };
+            desktop.Exit += (_, _) => scope.Dispose();
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -43,6 +52,8 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStudentRepository, InMemoryStudentRepository>();
         services.AddSingleton<IEquipmentRepository, InMemoryEquipmentRepository>();
         services.AddSingleton<IBorrowingRepository, InMemoryBorrowingRepository>();
+
+        services.AddPersistence();
 
         // Application services
         services.AddTransient<BorrowEquipmentService>();
