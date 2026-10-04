@@ -26,4 +26,5 @@ public class InMemoryBorrowingRepository : IBorrowingRepository
         _borrowings.Add(borrowing);
         return Task.CompletedTask;
     }
+    public Task UpdateAsync(Borrowing borrowing) => Task.CompletedTask;
 }

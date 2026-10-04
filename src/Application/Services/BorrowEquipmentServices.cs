@@ -41,7 +41,7 @@ public class BorrowEquipmentService
             return BorrowEquipmentResult.Failed("Student has reached the maximum number of active borrowings.");
 
         var borrowing = new Borrowing(
-            id: new Random().Next(1000, 999999),
+            id:0,
             studentId: studentId,
             equipmentId: equipmentId,
             borrowDate: DateTime.Now,
@@ -49,6 +49,7 @@ public class BorrowEquipmentService
 
         equipment.Borrowed();
         await _borrowingRepository.AddBorrowingAsync(borrowing);
+        await _equipmentRepository.UpdateAsync(equipment);
 
         return BorrowEquipmentResult.Succeeded(borrowing);
     }

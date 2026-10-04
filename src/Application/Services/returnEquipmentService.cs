@@ -31,6 +31,8 @@ public class ReturnEquipmentService
 
         borrowing.Return();
         equipment.Available();
+        await _borrowingRepository.UpdateAsync(borrowing);
+        await _equipmentRepository.UpdateAsync(equipment);
 
         return ReturnEquipmentResult.Succeeded(borrowing);
     }
