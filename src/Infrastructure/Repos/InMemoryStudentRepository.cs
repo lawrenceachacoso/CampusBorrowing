@@ -7,8 +7,9 @@ public class InMemoryStudentRepository : IStudentRepository
 {
     private readonly List<Student> _students = new()
     {
-        new Student(1, "Juan Dela Cruz"),
-        new Student(2, "Maria Santos")
+
+        new Student(1, "2023-0001", "Juan Dela Cruz"),
+        new Student(2, "2023-0002", "Maria Santos")
     };
 
     public Task<Student?> GetStudentByIdAsync(int id)

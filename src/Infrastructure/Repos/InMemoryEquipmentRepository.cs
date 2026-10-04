@@ -7,10 +7,10 @@ public class InMemoryEquipmentRepository : IEquipmentRepository
 {
     private readonly List<Equipment> _equipment = new()
     {
-        new Equipment(1, "Digital Multimeter"),
-        new Equipment(2, "Oscilloscope"),
-        new Equipment(3, "Soldering Iron"),
-        new Equipment(4, "Function Generator")
+        new Equipment(1, "Digital Multimeter", "Measurement"),
+        new Equipment(2, "Oscilloscope", "Measurement"),
+        new Equipment(3, "Soldering Iron", "Tools"),
+        new Equipment(4, "Function Generator", "Measurement")
 
     };
 
