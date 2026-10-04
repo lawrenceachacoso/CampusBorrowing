@@ -17,5 +17,13 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
 
         builder.Property(s => s.Name).IsRequired().HasMaxLength(100);
         builder.Property(s => s.IsAllowedToBorrow).IsRequired();
+
+         builder.HasData(                                    // <- new block goes here
+        new { Id = 1, StudentNumber = "2023-0001", Name = "Juan Dela Cruz", IsAllowedToBorrow = true },
+        new { Id = 2, StudentNumber = "2023-0002", Name = "Maria Santos", IsAllowedToBorrow = true },
+        new { Id = 3, StudentNumber = "2023-0003", Name = "Pedro Reyes", IsAllowedToBorrow = false }
+    );
     }
+
+    
 }

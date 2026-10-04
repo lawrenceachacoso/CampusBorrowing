@@ -53,6 +53,17 @@ namespace CampusBorrowing.Infrastructure.Migrations
                     b.HasIndex("StudentId");
 
                     b.ToTable("Borrowings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BorrowDate = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EquipmentId = 4,
+                            ReturnDate = new DateTime(2026, 10, 8, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Status = "Active",
+                            StudentId = 2
+                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Equipment", b =>
@@ -66,15 +77,58 @@ namespace CampusBorrowing.Infrastructure.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Equipment");
+                    b.HasIndex("Availability");
+
+                    b.HasIndex("Type");
+
+                    b.ToTable("Equipment", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Availability = true,
+                            Name = "Digital Multimeter",
+                            Type = "Measurement"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Availability = true,
+                            Name = "Oscilloscope",
+                            Type = "Measurement"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Availability = true,
+                            Name = "Soldering Iron",
+                            Type = "Tools"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Availability = false,
+                            Name = "Function Generator",
+                            Type = "Measurement"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Availability = true,
+                            Name = "Laptop 01",
+                            Type = "Computing"
+                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Student", b =>
@@ -102,6 +156,29 @@ namespace CampusBorrowing.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Students", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsAllowedToBorrow = true,
+                            Name = "Juan Dela Cruz",
+                            StudentNumber = "2023-0001"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            IsAllowedToBorrow = true,
+                            Name = "Maria Santos",
+                            StudentNumber = "2023-0002"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            IsAllowedToBorrow = false,
+                            Name = "Pedro Reyes",
+                            StudentNumber = "2023-0003"
+                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Borrowing", b =>

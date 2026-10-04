@@ -34,5 +34,17 @@ public class BorrowingConfiguration : IEntityTypeConfiguration<Borrowing>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(b => b.Status);
+
+        builder.HasData(
+        new
+        {
+            Id = 1,
+            StudentId = 2,
+            EquipmentId = 4,
+            BorrowDate = new DateTime(2026, 10, 1),
+            ReturnDate = new DateTime(2026, 10, 8),
+            Status = BorrowingStatus.Active
+        }
+        );
     }
 }
