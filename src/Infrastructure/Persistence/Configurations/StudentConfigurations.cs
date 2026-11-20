@@ -12,18 +12,13 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedOnAdd();
 
-        builder.Property(s => s.StudentNumber).IsRequired().HasMaxLength(20);
-        builder.HasIndex(s => s.StudentNumber).IsUnique();
-
         builder.Property(s => s.Name).IsRequired().HasMaxLength(100);
+        builder.Property(s => s.StudentNumber).IsRequired().HasMaxLength(20);
+        builder.Property(s => s.StudentNumberKey).IsRequired().HasMaxLength(20);
+        builder.Property(s => s.ContactInfo).HasMaxLength(100);
         builder.Property(s => s.IsAllowedToBorrow).IsRequired();
 
-         builder.HasData(                                    // <- new block goes here
-        new { Id = 1, StudentNumber = "2023-0001", Name = "Juan Dela Cruz", IsAllowedToBorrow = true },
-        new { Id = 2, StudentNumber = "2023-0002", Name = "Maria Santos", IsAllowedToBorrow = true },
-        new { Id = 3, StudentNumber = "2023-0003", Name = "Pedro Reyes", IsAllowedToBorrow = false }
-    );
+        // BR-01 / BR-16: unique on the trimmed, case-insensitive key.
+        builder.HasIndex(s => s.StudentNumberKey).IsUnique();
     }
-
-    
 }

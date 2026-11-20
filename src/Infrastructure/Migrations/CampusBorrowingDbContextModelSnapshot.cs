@@ -4,6 +4,7 @@ using CampusBorrowing.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -15,170 +16,137 @@ namespace CampusBorrowing.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.31");
+            modelBuilder
+                .HasAnnotation("ProductVersion", "8.0.34")
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
+
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("CampusBorrowing.Domain.Borrowing", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("BorrowDate")
-                        .HasColumnType("TEXT");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("EquipmentId")
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("ReturnDate")
-                        .HasColumnType("TEXT")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("ExpectedReturnDate");
 
                     b.Property<DateTime?>("ReturnedAt")
-                        .HasColumnType("TEXT");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("character varying(20)");
 
                     b.Property<int>("StudentId")
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EquipmentId");
+                    b.HasIndex("EquipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Borrowings_ActiveEquipment")
+                        .HasFilter("\"Status\" = 'Active'");
 
                     b.HasIndex("Status");
 
                     b.HasIndex("StudentId");
 
                     b.ToTable("Borrowings", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            BorrowDate = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            EquipmentId = 4,
-                            ReturnDate = new DateTime(2026, 10, 8, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Status = "Active",
-                            StudentId = 2
-                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Equipment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("Availability")
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Identifier")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("IdentifierKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Type")
-                        .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Availability");
 
+                    b.HasIndex("IdentifierKey")
+                        .IsUnique();
+
                     b.HasIndex("Type");
 
                     b.ToTable("Equipment", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Availability = true,
-                            Name = "Digital Multimeter",
-                            Type = "Measurement"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Availability = true,
-                            Name = "Oscilloscope",
-                            Type = "Measurement"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Availability = true,
-                            Name = "Soldering Iron",
-                            Type = "Tools"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Availability = false,
-                            Name = "Function Generator",
-                            Type = "Measurement"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Availability = true,
-                            Name = "Laptop 01",
-                            Type = "Computing"
-                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Student", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContactInfo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<bool>("IsAllowedToBorrow")
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("StudentNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("StudentNumberKey")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentNumber")
+                    b.HasIndex("StudentNumberKey")
                         .IsUnique();
 
                     b.ToTable("Students", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            IsAllowedToBorrow = true,
-                            Name = "Juan Dela Cruz",
-                            StudentNumber = "2023-0001"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            IsAllowedToBorrow = true,
-                            Name = "Maria Santos",
-                            StudentNumber = "2023-0002"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            IsAllowedToBorrow = false,
-                            Name = "Pedro Reyes",
-                            StudentNumber = "2023-0003"
-                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Borrowing", b =>

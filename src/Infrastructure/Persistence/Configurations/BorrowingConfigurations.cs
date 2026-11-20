@@ -12,11 +12,16 @@ public class BorrowingConfiguration : IEntityTypeConfiguration<Borrowing>
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Id).ValueGeneratedOnAdd();
 
-        builder.Property(b => b.BorrowDate).IsRequired();
+        // "timestamp without time zone": Npgsql rejects Kind=Local DateTime for timestamptz.
+        builder.Property(b => b.BorrowDate)
+            .HasColumnType("timestamp without time zone")
+            .IsRequired();
         builder.Property(b => b.ReturnDate)
             .HasColumnName("ExpectedReturnDate")
+            .HasColumnType("timestamp without time zone")
             .IsRequired();
-        builder.Property(b => b.ReturnedAt);
+        builder.Property(b => b.ReturnedAt)
+            .HasColumnType("timestamp without time zone");
 
         builder.Property(b => b.Status)
             .HasConversion<string>()
@@ -35,16 +40,10 @@ public class BorrowingConfiguration : IEntityTypeConfiguration<Borrowing>
 
         builder.HasIndex(b => b.Status);
 
-        builder.HasData(
-        new
-        {
-            Id = 1,
-            StudentId = 2,
-            EquipmentId = 4,
-            BorrowDate = new DateTime(2026, 10, 1),
-            ReturnDate = new DateTime(2026, 10, 8),
-            Status = BorrowingStatus.Active
-        }
-        );
+        // BR-10 / BR-16: at most one ACTIVE borrowing per item, enforced by PostgreSQL.
+        builder.HasIndex(b => b.EquipmentId)
+            .IsUnique()
+            .HasDatabaseName("UX_Borrowings_ActiveEquipment")
+            .HasFilter("\"Status\" = 'Active'");
     }
 }

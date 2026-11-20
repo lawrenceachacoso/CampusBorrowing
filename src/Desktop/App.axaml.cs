@@ -2,13 +2,12 @@ using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using CampusBorrowing.Application.Interfaces;
 using CampusBorrowing.Application.Services;
 using CampusBorrowing.Desktop.ViewModels;
 using CampusBorrowing.Desktop.Views;
-using CampusBorrowing.Infrastructure.Repositories;
-using Microsoft.Extensions.DependencyInjection;
 using CampusBorrowing.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusBorrowing.Desktop;
 
@@ -23,8 +22,15 @@ public partial class App : Avalonia.Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        var configuration = new ConfigurationBuilder()
+            .AddUserSecrets<App>()
+            .Build();
+
+        var connectionString = configuration.GetConnectionString("CampusBorrowing")
+            ?? throw new InvalidOperationException("Connection string 'CampusBorrowing' was not found in user-secrets.");
+
         var services = new ServiceCollection();
-        ConfigureServices(services);
+        ConfigureServices(services, connectionString);
         Services = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateScopes = true
@@ -46,14 +52,9 @@ public partial class App : Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static void ConfigureServices(ServiceCollection services)
+    private static void ConfigureServices(ServiceCollection services, string connectionString)
     {
-        // Repositories - Singleton so state (borrowings, availability) persists across the app's lifetime
-        services.AddSingleton<IStudentRepository, InMemoryStudentRepository>();
-        services.AddSingleton<IEquipmentRepository, InMemoryEquipmentRepository>();
-        services.AddSingleton<IBorrowingRepository, InMemoryBorrowingRepository>();
-
-        services.AddPersistence();
+        services.AddPersistence(connectionString);
 
         // Application services
         services.AddTransient<BorrowEquipmentService>();

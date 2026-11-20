@@ -12,19 +12,16 @@ public class EquipmentConfiguration : IEntityTypeConfiguration<Equipment>
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedOnAdd();
 
+        builder.Property(e => e.Identifier).IsRequired().HasMaxLength(50);
+        builder.Property(e => e.IdentifierKey).IsRequired().HasMaxLength(50);
         builder.Property(e => e.Name).IsRequired().HasMaxLength(100);
-        builder.Property(e => e.Type).IsRequired().HasMaxLength(50);
+        builder.Property(e => e.Type).HasMaxLength(50);
+        builder.Property(e => e.Description).HasMaxLength(500);
         builder.Property(e => e.Availability).IsRequired();
 
+        // BR-05 / BR-16: unique on the trimmed, case-insensitive key.
+        builder.HasIndex(e => e.IdentifierKey).IsUnique();
         builder.HasIndex(e => e.Type);
         builder.HasIndex(e => e.Availability);
-
-        builder.HasData(
-        new { Id = 1, Name = "Digital Multimeter", Type = "Measurement", Availability = true },
-        new { Id = 2, Name = "Oscilloscope", Type = "Measurement", Availability = true },
-        new { Id = 3, Name = "Soldering Iron", Type = "Tools", Availability = true },
-        new { Id = 4, Name = "Function Generator", Type = "Measurement", Availability = false },
-        new { Id = 5, Name = "Laptop 01", Type = "Computing", Availability = true }
-        );
     }
 }

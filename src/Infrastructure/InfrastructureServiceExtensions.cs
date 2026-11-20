@@ -2,22 +2,22 @@ using CampusBorrowing.Application.Interfaces;
 using CampusBorrowing.Infrastructure.Persistence;
 using CampusBorrowing.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusBorrowing.Infrastructure;
 
 public static class InfrastructureServiceExtensions
 {
-    public static IServiceCollection AddPersistence(this IServiceCollection services)
+    public static IServiceCollection AddPersistence(this IServiceCollection services, string connectionString)
     {
-       services.AddDbContext<CampusBorrowingDbContext>(options =>
+        services.AddDbContext<CampusBorrowingDbContext>(options =>
         {
-            options.UseSqlite($"Data Source={DatabasePaths.GetDatabasePath()}");
-        #if DEBUG
+            options.UseNpgsql(connectionString);
+#if DEBUG
             options.LogTo(Console.WriteLine, new[] { RelationalEventId.CommandExecuted });
             options.EnableSensitiveDataLogging();
-        #endif
+#endif
         });
 
         services.AddScoped<IStudentRepository, EfStudentRepository>();
@@ -32,5 +32,6 @@ public static class InfrastructureServiceExtensions
         using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampusBorrowingDbContext>();
         db.Database.Migrate();
+        DatabaseSeeder.Seed(db);
     }
 }
