@@ -30,18 +30,18 @@ namespace CampusBorrowing.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("BorrowDate")
-                        .HasColumnType("timestamp without time zone");
+                    b.Property<DateOnly>("BorrowDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("EquipmentId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("ReturnDate")
-                        .HasColumnType("timestamp without time zone")
+                    b.Property<DateOnly>("ReturnDate")
+                        .HasColumnType("date")
                         .HasColumnName("ExpectedReturnDate");
 
-                    b.Property<DateTime?>("ReturnedAt")
-                        .HasColumnType("timestamp without time zone");
+                    b.Property<DateOnly?>("ReturnedAt")
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -62,7 +62,10 @@ namespace CampusBorrowing.Infrastructure.Migrations
 
                     b.HasIndex("StudentId");
 
-                    b.ToTable("Borrowings", (string)null);
+                    b.ToTable("Borrowings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Borrowings_ReturnAfterBorrow", "\"ExpectedReturnDate\" > \"BorrowDate\"");
+                        });
                 });
 
             modelBuilder.Entity("CampusBorrowing.Domain.Equipment", b =>

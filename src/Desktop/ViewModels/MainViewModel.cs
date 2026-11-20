@@ -100,7 +100,7 @@ public partial class MainViewModel : ViewModelBase
         var result = await _borrowService.BorrowAsync(
             studentId: StudentIdInput,
             equipmentId: SelectedEquipment.Id,
-            expectedReturnDate: DateTime.Now.AddDays(7));
+            expectedReturnDate: LocalDate.Today.AddDays(7));
 
         if (result.Success)
         {

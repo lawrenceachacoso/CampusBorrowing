@@ -11,7 +11,9 @@ public static class InfrastructureServiceExtensions
 {
     public static IServiceCollection AddPersistence(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<CampusBorrowingDbContext>(options =>
+        // A factory (not one shared DbContext): every repository call creates a short-lived
+        // context and disposes it, which is safe for async code and avoids stale tracked data.
+        services.AddDbContextFactory<CampusBorrowingDbContext>(options =>
         {
             options.UseNpgsql(connectionString);
 #if DEBUG
@@ -20,17 +22,18 @@ public static class InfrastructureServiceExtensions
 #endif
         });
 
-        services.AddScoped<IStudentRepository, EfStudentRepository>();
-        services.AddScoped<IEquipmentRepository, EfEquipmentRepository>();
-        services.AddScoped<IBorrowingRepository, EfBorrowingRepository>();
+        // Repositories hold no state of their own, so a single instance is fine.
+        services.AddSingleton<IStudentRepository, EfStudentRepository>();
+        services.AddSingleton<IEquipmentRepository, EfEquipmentRepository>();
+        services.AddSingleton<IBorrowingRepository, EfBorrowingRepository>();
 
         return services;
     }
 
     public static void ApplyMigrations(this IServiceProvider provider)
     {
-        using var scope = provider.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CampusBorrowingDbContext>();
+        var factory = provider.GetRequiredService<IDbContextFactory<CampusBorrowingDbContext>>();
+        using var db = factory.CreateDbContext();
         db.Database.Migrate();
         DatabaseSeeder.Seed(db);
     }

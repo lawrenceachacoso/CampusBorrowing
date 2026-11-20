@@ -7,38 +7,39 @@ namespace CampusBorrowing.Infrastructure.Repositories;
 
 public class EfEquipmentRepository : IEquipmentRepository
 {
-    private readonly CampusBorrowingDbContext _context;
+    private readonly IDbContextFactory<CampusBorrowingDbContext> _factory;
 
-    public EfEquipmentRepository(CampusBorrowingDbContext context)
+    public EfEquipmentRepository(IDbContextFactory<CampusBorrowingDbContext> factory)
     {
-        _context = context;
+        _factory = factory;
     }
 
     public async Task<Equipment?> GetEquipmentAsync(int id)
     {
-        return await _context.Equipment
-            .FirstOrDefaultAsync(e => e.Id == id);
+        await using var db = await _factory.CreateDbContextAsync();
+        return await db.Equipment.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
     }
 
     public async Task<List<Equipment>> GetAllAsync()
     {
-        return await _context.Equipment
+        await using var db = await _factory.CreateDbContextAsync();
+        return await db.Equipment.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
+    }
+
+    public async Task<List<Equipment>> GetAvailableAsync()
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        return await db.Equipment
             .AsNoTracking()
-            .OrderBy(e => e.Id)
+            .Where(e => e.Availability)
+            .OrderBy(e => e.Name)
             .ToListAsync();
     }
 
     public async Task UpdateAsync(Equipment equipment)
     {
-        _context.Equipment.Update(equipment);
-        await _context.SaveChangesAsync();
+        await using var db = await _factory.CreateDbContextAsync();
+        db.Equipment.Update(equipment);
+        await db.SaveChangesAsync();
     }
-    public async Task<List<Equipment>> GetAvailableAsync()
-    {
-        return await _context.Equipment
-            .AsNoTracking()
-            .Where(e => e.Availability)
-            .OrderBy(e => e.Name)
-            .ToListAsync();
-    }   
 }

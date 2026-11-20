@@ -7,17 +7,16 @@ namespace CampusBorrowing.Infrastructure.Repositories;
 
 public class EfStudentRepository : IStudentRepository
 {
-    private readonly CampusBorrowingDbContext _context;
+    private readonly IDbContextFactory<CampusBorrowingDbContext> _factory;
 
-    public EfStudentRepository(CampusBorrowingDbContext context)
+    public EfStudentRepository(IDbContextFactory<CampusBorrowingDbContext> factory)
     {
-        _context = context;
+        _factory = factory;
     }
 
     public async Task<Student?> GetStudentByIdAsync(int id)
     {
-        return await _context.Students
-            .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == id);
+        await using var db = await _factory.CreateDbContextAsync();
+        return await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
     }
 }

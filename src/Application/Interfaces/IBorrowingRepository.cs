@@ -1,15 +1,24 @@
-using CampusBorrowing.Domain;
 using CampusBorrowing.Application.Models;
+using CampusBorrowing.Domain;
+
 namespace CampusBorrowing.Application.Interfaces;
+
 public interface IBorrowingRepository
 {
-    Task<int> CountActiveByStudentAsync(int studentId);
-    Task<List<ActiveBorrowingDetails>> GetActiveBorrowingDetailsAsync();
-    Task<Borrowing?> GetBorrowingAsync(int id);
-    Task<List<Borrowing>> GetActiveBorrowingByStudentAsync(int studentId);
-    Task AddBorrowingAsync(Borrowing borrowing);
-    Task UpdateAsync(Borrowing borrowing);
-    public Task UpdateAsync(Equipment equipment) => Task.CompletedTask;
+    Task<List<ActiveBorrowingDetails>> GetActiveBorrowingDetailsAsync(CancellationToken ct = default);
 
+    // One transaction: revalidates at commit time, then creates every borrowing and
+    // marks every item unavailable, or changes nothing (BR-15).
+    Task<OperationResult<IReadOnlyList<Borrowing>>> CheckOutAsync(
+        int studentId,
+        IReadOnlyList<int> equipmentIds,
+        DateOnly checkoutDate,
+        DateOnly expectedReturnDate,
+        CancellationToken ct = default);
 
+    // One transaction: marks the borrowing returned and the item available (BR-13).
+    Task<OperationResult<Borrowing>> ReturnAsync(
+        int borrowingId,
+        DateOnly returnedOn,
+        CancellationToken ct = default);
 }

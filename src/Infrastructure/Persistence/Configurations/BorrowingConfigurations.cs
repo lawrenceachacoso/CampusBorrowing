@@ -8,20 +8,23 @@ public class BorrowingConfiguration : IEntityTypeConfiguration<Borrowing>
 {
     public void Configure(EntityTypeBuilder<Borrowing> builder)
     {
-        builder.ToTable("Borrowings");
+        // BR-11 / BR-16: the database itself rejects an expected return date that is not later.
+        builder.ToTable("Borrowings", t =>
+            t.HasCheckConstraint("CK_Borrowings_ReturnAfterBorrow", "\"ExpectedReturnDate\" > \"BorrowDate\""));
+
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Id).ValueGeneratedOnAdd();
 
-        // "timestamp without time zone": Npgsql rejects Kind=Local DateTime for timestamptz.
+        // Local calendar dates (BR-11, BR-13) stored as PostgreSQL "date".
         builder.Property(b => b.BorrowDate)
-            .HasColumnType("timestamp without time zone")
+            .HasColumnType("date")
             .IsRequired();
         builder.Property(b => b.ReturnDate)
             .HasColumnName("ExpectedReturnDate")
-            .HasColumnType("timestamp without time zone")
+            .HasColumnType("date")
             .IsRequired();
         builder.Property(b => b.ReturnedAt)
-            .HasColumnType("timestamp without time zone");
+            .HasColumnType("date");
 
         builder.Property(b => b.Status)
             .HasConversion<string>()

@@ -1,56 +1,24 @@
-using CampusBorrowing.Domain;
 using CampusBorrowing.Application.Interfaces;
 
 namespace CampusBorrowing.Application.Services;
 
 public class BorrowEquipmentService
 {
-    private readonly IStudentRepository _studentRepository;
-    private readonly IEquipmentRepository _equipmentRepository;
     private readonly IBorrowingRepository _borrowingRepository;
-    private const int MaxActiveBorrowings = 3;
 
-    public BorrowEquipmentService(
-        IStudentRepository studentRepository,
-        IEquipmentRepository equipmentRepository,
-        IBorrowingRepository borrowingRepository)
+    public BorrowEquipmentService(IBorrowingRepository borrowingRepository)
     {
-        _studentRepository = studentRepository;
-        _equipmentRepository = equipmentRepository;
         _borrowingRepository = borrowingRepository;
     }
 
-    public async Task<BorrowEquipmentResult> BorrowAsync(int studentId, int equipmentId, DateTime expectedReturnDate)
+    // UC-03: a single-item borrow uses the same atomic path as UC-06.
+    public async Task<BorrowEquipmentResult> BorrowAsync(int studentId, int equipmentId, DateOnly expectedReturnDate)
     {
-        var student = await _studentRepository.GetStudentByIdAsync(studentId);
-        if (student is null)
-            return BorrowEquipmentResult.Failed("Student does not exist.");
+        var outcome = await _borrowingRepository.CheckOutAsync(
+            studentId, new[] { equipmentId }, LocalDate.Today, expectedReturnDate);
 
-        if (!student.IsAllowedToBorrow)
-            return BorrowEquipmentResult.Failed("Student is not currently allowed to borrow.");
-
-        var equipment = await _equipmentRepository.GetEquipmentAsync(equipmentId);
-        if (equipment is null)
-            return BorrowEquipmentResult.Failed("Equipment does not exist.");
-
-        if (!equipment.Availability)
-            return BorrowEquipmentResult.Failed("Equipment is not available.");
-
-        var activeCount = await _borrowingRepository.CountActiveByStudentAsync(studentId);
-        if (activeCount >= MaxActiveBorrowings)
-            return BorrowEquipmentResult.Failed("Student has reached the maximum number of active borrowings.");
-
-        var borrowing = new Borrowing(
-            id:0,
-            studentId: studentId,
-            equipmentId: equipmentId,
-            borrowDate: DateTime.Now,
-            returnDate: expectedReturnDate);
-
-        equipment.Borrowed();
-        await _borrowingRepository.AddBorrowingAsync(borrowing);
-        await _equipmentRepository.UpdateAsync(equipment);
-
-        return BorrowEquipmentResult.Succeeded(borrowing);
+        return outcome.Success
+            ? BorrowEquipmentResult.Succeeded(outcome.Value![0])
+            : BorrowEquipmentResult.Failed(outcome.Message ?? "The borrowing could not be completed.");
     }
 }

@@ -1,3 +1,4 @@
+using CampusBorrowing.Application.Services;
 using CampusBorrowing.Domain;
 
 namespace CampusBorrowing.Infrastructure.Persistence;
@@ -25,7 +26,7 @@ public static class DatabaseSeeder
         db.SaveChanges();   // generates the real IDs
 
         db.Borrowings.Add(new Borrowing(0, maria.Id, generator.Id,
-            DateTime.Today.AddDays(-2), DateTime.Today.AddDays(5)));
+            LocalDate.Today.AddDays(-2), LocalDate.Today.AddDays(5)));
         db.SaveChanges();
     }
 }
