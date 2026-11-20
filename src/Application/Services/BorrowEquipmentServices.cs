@@ -19,6 +19,7 @@ public class BorrowEquipmentService
 
         return outcome.Success
             ? BorrowEquipmentResult.Succeeded(outcome.Value![0])
-            : BorrowEquipmentResult.Failed(outcome.Message ?? "The borrowing could not be completed.");
+            : BorrowEquipmentResult.Failed(
+                outcome.Message ?? "The borrowing could not be completed.", outcome.Status);
     }
 }

@@ -60,6 +60,7 @@ public partial class App : Avalonia.Application
         services.AddTransient<BorrowEquipmentService>();
         services.AddTransient<ReturnEquipmentService>();
         services.AddTransient<CheckOutMultipleService>();
+        services.AddTransient<CatalogQueryService>();
 
         // ViewModels
         services.AddTransient<MainViewModel>();

@@ -78,11 +78,16 @@
             <Button Content="Active Borrowings"
                     Command="{Binding ShowBorrowingsCommand}"
                     HorizontalAlignment="Stretch" />
+
+            <Button Content="Refresh"
+                    Command="{Binding RefreshCommand}"
+                    HorizontalAlignment="Stretch" />
         </StackPanel>
 
         <!-- EQUIPMENT PAGE -->
         <StackPanel Grid.Column="1" Spacing="8" IsVisible="{Binding IsEquipmentViewActive}">
             <TextBlock Text="Equipment" FontSize="18" FontWeight="Bold" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
             <CheckBox Content="Show available only" IsChecked="{Binding ShowAvailableOnly}" />
 
             <ListBox ItemsSource="{Binding EquipmentList}"
@@ -98,9 +103,14 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <TextBlock Text="No equipment found." FontStyle="Italic" Foreground="#555555"
+                       IsVisible="{Binding IsEquipmentEmpty}" />
 
             <TextBlock Text="Student ID" FontWeight="Bold" Margin="0,8,0,0" />
             <NumericUpDown Value="{Binding StudentIdInput}" Minimum="1" />
+
+            <TextBlock Text="Expected return date" FontWeight="Bold" Margin="0,8,0,0" />
+            <CalendarDatePicker SelectedDate="{Binding ExpectedReturnInput}" />
 
             <Button Content="Borrow Equipment"
                     Command="{Binding BorrowCommand}"
@@ -115,6 +125,7 @@
         <!-- BORROWINGS PAGE -->
         <StackPanel Grid.Column="1" Spacing="8" IsVisible="{Binding IsBorrowingsViewActive}">
             <TextBlock Text="Active Borrowings" FontSize="18" FontWeight="Bold" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
 
             <ListBox ItemsSource="{Binding ActiveBorrowings}"
                      SelectedItem="{Binding SelectedBorrowing}"
@@ -123,13 +134,15 @@
                     <DataTemplate>
                         <StackPanel>
                             <TextBlock Text="{Binding EquipmentName}" FontWeight="Bold" />
-                                <TextBlock Text="{Binding StudentName, StringFormat='Borrowed by: {0}'}" FontSize="11" />
-                                <TextBlock Text="{Binding ExpectedReturnDate, StringFormat='Due: {0:yyyy-MM-dd}'}" FontSize="11" />
-                                <TextBlock Text="{Binding BorrowingId, StringFormat='Borrowing ID: {0}'}" FontSize="11" />
+                            <TextBlock Text="{Binding StudentName, StringFormat='Borrowed by: {0}'}" FontSize="11" />
+                            <TextBlock Text="{Binding ExpectedReturnDate, StringFormat='Due: {0:yyyy-MM-dd}'}" FontSize="11" />
+                            <TextBlock Text="{Binding BorrowingId, StringFormat='Borrowing ID: {0}'}" FontSize="11" />
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <TextBlock Text="No active borrowings." FontStyle="Italic" Foreground="#555555"
+                       IsVisible="{Binding IsBorrowingsEmpty}" />
 
             <Button Content="Return Equipment"
                     Command="{Binding ReturnCommand}"

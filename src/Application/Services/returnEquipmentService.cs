@@ -17,6 +17,7 @@ public class ReturnEquipmentService
 
         return outcome.Success
             ? ReturnEquipmentResult.Succeeded(outcome.Value!)
-            : ReturnEquipmentResult.Failed(outcome.Message ?? "The return could not be completed.");
+            : ReturnEquipmentResult.Failed(
+                outcome.Message ?? "The return could not be completed.", outcome.Status);
     }
 }
