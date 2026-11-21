@@ -1,9 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CampusBorrowing.Desktop.ViewModels"
+        xmlns:dom="using:CampusBorrowing.Domain"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="680"
+        Width="1000" Height="680"
         x:Class="CampusBorrowing.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
@@ -79,12 +81,20 @@
                     Command="{Binding ShowBorrowingsCommand}"
                     HorizontalAlignment="Stretch" />
 
+            <Button Content="Students"
+                    Command="{Binding ShowStudentsCommand}"
+                    HorizontalAlignment="Stretch" />
+
+            <Button Content="Manage Equipment"
+                    Command="{Binding ShowEquipmentAdminCommand}"
+                    HorizontalAlignment="Stretch" />
+
             <Button Content="Refresh"
                     Command="{Binding RefreshCommand}"
                     HorizontalAlignment="Stretch" />
         </StackPanel>
 
-        <!-- EQUIPMENT PAGE -->
+        <!-- EQUIPMENT PAGE (borrow) -->
         <StackPanel Grid.Column="1" Spacing="8" IsVisible="{Binding IsEquipmentViewActive}">
             <TextBlock Text="Equipment" FontSize="18" FontWeight="Bold" />
             <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
@@ -92,12 +102,12 @@
 
             <ListBox ItemsSource="{Binding EquipmentList}"
                      SelectedItem="{Binding SelectedEquipment}"
-                     Height="250">
+                     Height="230">
                 <ListBox.ItemTemplate>
-                    <DataTemplate>
+                    <DataTemplate x:DataType="dom:Equipment">
                         <StackPanel>
                             <TextBlock Text="{Binding Name}" FontWeight="Bold" />
-                            <TextBlock Text="{Binding Id, StringFormat='ID: {0}'}" FontSize="11" />
+                            <TextBlock Text="{Binding Identifier, StringFormat='Identifier: {0}'}" FontSize="11" />
                             <TextBlock Text="{Binding Availability, StringFormat='Available: {0}'}" FontSize="11" />
                         </StackPanel>
                     </DataTemplate>
@@ -106,8 +116,20 @@
             <TextBlock Text="No equipment found." FontStyle="Italic" Foreground="#555555"
                        IsVisible="{Binding IsEquipmentEmpty}" />
 
-            <TextBlock Text="Student ID" FontWeight="Bold" Margin="0,8,0,0" />
-            <NumericUpDown Value="{Binding StudentIdInput}" Minimum="1" />
+            <TextBlock Text="Student" FontWeight="Bold" Margin="0,8,0,0" />
+            <ComboBox ItemsSource="{Binding Borrowers}"
+                      SelectedItem="{Binding SelectedBorrower}"
+                      PlaceholderText="Select a student"
+                      HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:Student">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding StudentNumber}" Foreground="#555555" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
 
             <TextBlock Text="Expected return date" FontWeight="Bold" Margin="0,8,0,0" />
             <CalendarDatePicker SelectedDate="{Binding ExpectedReturnInput}" />
@@ -153,6 +175,110 @@
                 <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
             </Border>
         </StackPanel>
+
+        <!-- STUDENTS PAGE (UC-12, UC-13, UC-14) -->
+        <Grid Grid.Column="1" ColumnDefinitions="*,*" IsVisible="{Binding IsStudentsViewActive}">
+            <StackPanel Grid.Column="0" Spacing="8" Margin="0,0,12,0">
+                <TextBlock Text="Students" FontSize="18" FontWeight="Bold" />
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding StudentsPage.IsBusy}" />
+                <TextBox Watermark="Search name or student number"
+                         Text="{Binding StudentsPage.SearchText}" />
+                <ListBox ItemsSource="{Binding StudentsPage.Students}"
+                         SelectedItem="{Binding StudentsPage.SelectedStudent}"
+                         Height="340">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:Student">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                <TextBlock Text="{Binding StudentNumber, StringFormat='Student number: {0}'}" FontSize="11" />
+                                <TextBlock Text="{Binding IsAllowedToBorrow, StringFormat='Allowed to borrow: {0}'}" FontSize="11" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{Binding StudentsPage.EmptyText}" FontStyle="Italic" Foreground="#555555"
+                           IsVisible="{Binding StudentsPage.IsEmpty}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Text="Student details" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="Full name (required)" FontWeight="Bold" />
+                <TextBox Text="{Binding StudentsPage.FormName}" />
+                <TextBlock Text="Student number (required)" FontWeight="Bold" />
+                <TextBox Text="{Binding StudentsPage.FormNumber}" />
+                <TextBlock Text="Contact information (optional)" FontWeight="Bold" />
+                <TextBox Text="{Binding StudentsPage.FormContact}" />
+
+                <WrapPanel>
+                    <Button Content="Register as new student" Command="{Binding StudentsPage.RegisterCommand}" />
+                    <Button Content="Update selected" Command="{Binding StudentsPage.UpdateCommand}" />
+                    <Button Content="Clear form" Command="{Binding StudentsPage.NewStudentCommand}" />
+                </WrapPanel>
+
+                <TextBlock Text="Borrowing eligibility" FontWeight="Bold" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding StudentsPage.SelectedEligibilityText}" />
+                <WrapPanel>
+                    <Button Content="Permit" Command="{Binding StudentsPage.PermitCommand}" />
+                    <Button Content="Restrict" Command="{Binding StudentsPage.RestrictCommand}" />
+                    <Button Content="Refresh list" Command="{Binding StudentsPage.RefreshCommand}" />
+                </WrapPanel>
+
+                <Border Background="#EEEEEE" Padding="8" Margin="0,12,0,0">
+                    <TextBlock Text="{Binding StudentsPage.StatusMessage}" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- MANAGE EQUIPMENT PAGE (UC-15, UC-16) -->
+        <Grid Grid.Column="1" ColumnDefinitions="*,*" IsVisible="{Binding IsEquipmentAdminViewActive}">
+            <StackPanel Grid.Column="0" Spacing="8" Margin="0,0,12,0">
+                <TextBlock Text="Manage Equipment" FontSize="18" FontWeight="Bold" />
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding EquipmentAdminPage.IsBusy}" />
+                <TextBox Watermark="Search name or identifier"
+                         Text="{Binding EquipmentAdminPage.SearchText}" />
+                <ListBox ItemsSource="{Binding EquipmentAdminPage.Items}"
+                         SelectedItem="{Binding EquipmentAdminPage.SelectedItem}"
+                         Height="340">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:Equipment">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Identifier, StringFormat='Identifier: {0}'}" FontSize="11" />
+                                <TextBlock Text="{Binding Availability, StringFormat='Available: {0}'}" FontSize="11" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{Binding EquipmentAdminPage.EmptyText}" FontStyle="Italic" Foreground="#555555"
+                           IsVisible="{Binding EquipmentAdminPage.IsEmpty}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Text="Equipment details" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="Identifier (required)" FontWeight="Bold" />
+                <TextBox Text="{Binding EquipmentAdminPage.FormIdentifier}" />
+                <TextBlock Text="Name (required)" FontWeight="Bold" />
+                <TextBox Text="{Binding EquipmentAdminPage.FormName}" />
+                <TextBlock Text="Type (optional)" FontWeight="Bold" />
+                <TextBox Text="{Binding EquipmentAdminPage.FormType}" />
+                <TextBlock Text="Description (optional)" FontWeight="Bold" />
+                <TextBox Text="{Binding EquipmentAdminPage.FormDescription}" AcceptsReturn="True" Height="70" TextWrapping="Wrap" />
+
+                <TextBlock Text="Availability (read-only)" FontWeight="Bold" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding EquipmentAdminPage.SelectedAvailabilityText}" TextWrapping="Wrap" />
+
+                <WrapPanel>
+                    <Button Content="Register as new item" Command="{Binding EquipmentAdminPage.RegisterCommand}" />
+                    <Button Content="Update selected" Command="{Binding EquipmentAdminPage.UpdateCommand}" />
+                    <Button Content="Clear form" Command="{Binding EquipmentAdminPage.NewItemCommand}" />
+                    <Button Content="Refresh list" Command="{Binding EquipmentAdminPage.RefreshCommand}" />
+                </WrapPanel>
+
+                <Border Background="#EEEEEE" Padding="8" Margin="0,12,0,0">
+                    <TextBlock Text="{Binding EquipmentAdminPage.StatusMessage}" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+        </Grid>
 
     </Grid>
 

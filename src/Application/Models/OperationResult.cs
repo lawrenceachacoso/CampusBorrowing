@@ -23,7 +23,10 @@ public sealed class OperationResult<T>
         Value = value;
     }
 
-    public static OperationResult<T> Ok(T value) => new(OperationStatus.Success, null, value);
+    // A success may still carry a note for staff (for example "already restricted, no change made").
+    public static OperationResult<T> Ok(T value, string? message = null) =>
+        new(OperationStatus.Success, message, value);
 
-    public static OperationResult<T> Fail(OperationStatus status, string message) => new(status, message, default);
+    public static OperationResult<T> Fail(OperationStatus status, string message) =>
+        new(status, message, default);
 }

@@ -61,8 +61,12 @@ public partial class App : Avalonia.Application
         services.AddTransient<ReturnEquipmentService>();
         services.AddTransient<CheckOutMultipleService>();
         services.AddTransient<CatalogQueryService>();
+        services.AddTransient<StudentManagementService>();
+        services.AddTransient<EquipmentManagementService>();
 
         // ViewModels
+        services.AddTransient<StudentsViewModel>();
+        services.AddTransient<EquipmentAdminViewModel>();
         services.AddTransient<MainViewModel>();
     }
 }

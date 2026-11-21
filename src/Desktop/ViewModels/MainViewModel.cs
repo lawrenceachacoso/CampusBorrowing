@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using CampusBorrowing.Application.Models;
 using CampusBorrowing.Application.Services;
@@ -11,20 +12,25 @@ namespace CampusBorrowing.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private const string RefreshFailedNote =
-        " The lists could not be refreshed; check the database connection.";
+    private enum Page { Equipment, Borrowings, Students, EquipmentAdmin }
 
     private readonly BorrowEquipmentService _borrowService;
     private readonly ReturnEquipmentService _returnService;
     private readonly CatalogQueryService _catalog;
+    private readonly StudentManagementService _students;
 
     // Each load takes a ticket; a slower, older load that finishes late is ignored,
-    // so quickly toggling the filter cannot leave duplicate or stale rows in the list.
+    // so quickly toggling the filter cannot leave duplicate or stale rows in a list.
     private int _equipmentLoadVersion;
     private int _borrowingsLoadVersion;
+    private int _borrowersLoadVersion;
+
+    public StudentsViewModel StudentsPage { get; }
+    public EquipmentAdminViewModel EquipmentAdminPage { get; }
 
     public ObservableCollection<Equipment> EquipmentList { get; } = new();
     public ObservableCollection<ActiveBorrowingDetails> ActiveBorrowings { get; } = new();
+    public ObservableCollection<Student> Borrowers { get; } = new();
 
     [ObservableProperty]
     private Equipment? _selectedEquipment;
@@ -33,10 +39,10 @@ public partial class MainViewModel : ViewModelBase
     private ActiveBorrowingDetails? _selectedBorrowing;
 
     [ObservableProperty]
-    private string _statusMessage = string.Empty;
+    private Student? _selectedBorrower;
 
     [ObservableProperty]
-    private int _studentIdInput = 1;
+    private string _statusMessage = string.Empty;
 
     // Local calendar date chosen by the user (BR-11). Null means "not chosen".
     [ObservableProperty]
@@ -55,7 +61,13 @@ public partial class MainViewModel : ViewModelBase
     private bool _isEquipmentViewActive = true;
 
     [ObservableProperty]
-    private bool _isBorrowingsViewActive = false;
+    private bool _isBorrowingsViewActive;
+
+    [ObservableProperty]
+    private bool _isStudentsViewActive;
+
+    [ObservableProperty]
+    private bool _isEquipmentAdminViewActive;
 
     [ObservableProperty]
     private bool _showAvailableOnly;
@@ -65,29 +77,59 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(
         BorrowEquipmentService borrowService,
         ReturnEquipmentService returnService,
-        CatalogQueryService catalog)
+        CatalogQueryService catalog,
+        StudentManagementService students,
+        StudentsViewModel studentsPage,
+        EquipmentAdminViewModel equipmentAdminPage)
     {
         _borrowService = borrowService;
         _returnService = returnService;
         _catalog = catalog;
+        _students = students;
+        StudentsPage = studentsPage;
+        EquipmentAdminPage = equipmentAdminPage;
 
-        // Safe to fire and forget: the query service turns database failures into
-        // error results, so nothing here can throw unobserved.
+        // Safe to fire and forget: the services turn database failures into error results,
+        // so nothing here can throw unobserved.
         _ = RefreshAllAsync();
     }
 
+    private void SetPage(Page page)
+    {
+        IsEquipmentViewActive = page == Page.Equipment;
+        IsBorrowingsViewActive = page == Page.Borrowings;
+        IsStudentsViewActive = page == Page.Students;
+        IsEquipmentAdminViewActive = page == Page.EquipmentAdmin;
+    }
+
+    // Lists are reloaded when a page is opened, so changes made on the management pages
+    // (new students, new equipment) show up on the borrowing pages.
     [RelayCommand]
     private void ShowEquipment()
     {
-        IsEquipmentViewActive = true;
-        IsBorrowingsViewActive = false;
+        SetPage(Page.Equipment);
+        _ = RefreshAllAsync();
     }
 
     [RelayCommand]
     private void ShowBorrowings()
     {
-        IsEquipmentViewActive = false;
-        IsBorrowingsViewActive = true;
+        SetPage(Page.Borrowings);
+        _ = RefreshAllAsync();
+    }
+
+    [RelayCommand]
+    private void ShowStudents()
+    {
+        SetPage(Page.Students);
+        _ = StudentsPage.LoadAsync();
+    }
+
+    [RelayCommand]
+    private void ShowEquipmentAdmin()
+    {
+        SetPage(Page.EquipmentAdmin);
+        _ = EquipmentAdminPage.LoadAsync();
     }
 
     [RelayCommand]
@@ -100,6 +142,12 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task BorrowAsync()
     {
+        if (SelectedBorrower is null)
+        {
+            StatusMessage = "Please select a student first.";
+            return;
+        }
+
         if (SelectedEquipment is null)
         {
             StatusMessage = "Please select a piece of equipment first.";
@@ -113,7 +161,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         var result = await _borrowService.BorrowAsync(
-            studentId: StudentIdInput,
+            studentId: SelectedBorrower.Id,
             equipmentId: SelectedEquipment.Id,
             expectedReturnDate: DateOnly.FromDateTime(ExpectedReturnInput.Value));
 
@@ -121,7 +169,7 @@ public partial class MainViewModel : ViewModelBase
         {
             var refreshed = await RefreshAllAsync();
             StatusMessage = $"Borrowed successfully. Borrowing ID: {result.Borrowing!.Id}"
-                            + (refreshed ? "" : RefreshFailedNote);
+                            + (refreshed ? "" : OperationMessages.RefreshFailedNote);
             return;
         }
 
@@ -143,28 +191,21 @@ public partial class MainViewModel : ViewModelBase
         {
             var refreshed = await RefreshAllAsync();
             StatusMessage = $"Returned successfully. Borrowing ID: {result.Borrowing!.Id}"
-                            + (refreshed ? "" : RefreshFailedNote);
+                            + (refreshed ? "" : OperationMessages.RefreshFailedNote);
             return;
         }
 
         await ReportFailureAsync(result.Status, result.FailureReason, "return");
     }
 
-    // BR-15 / BR-18: a rejection explains itself; a conflict or an unknown outcome also
-    // reloads the lists so staff decide from fresh data, and the wording never claims
-    // success or failure when that is not known.
+    // BR-15 / BR-18: a conflict or an unknown outcome reloads the lists so staff decide
+    // from fresh data, and the wording never claims success or failure when that is not known.
     private async Task ReportFailureAsync(OperationStatus status, string? reason, string action)
     {
-        var message = status == OperationStatus.Rejected
-            ? $"Could not {action}: {reason}"
-            : reason ?? $"The {action} could not be completed.";
+        var message = OperationMessages.ForFailure(status, reason, action);
 
-        if (status is OperationStatus.Conflict or OperationStatus.UnknownOutcome)
-        {
-            var refreshed = await RefreshAllAsync();
-            if (!refreshed)
-                message += RefreshFailedNote;
-        }
+        if (OperationMessages.NeedsRefresh(status) && !await RefreshAllAsync())
+            message += OperationMessages.RefreshFailedNote;
 
         StatusMessage = message;
     }
@@ -174,8 +215,8 @@ public partial class MainViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var results = await Task.WhenAll(LoadEquipmentAsync(), LoadBorrowingsAsync());
-            return results[0] && results[1];
+            var results = await Task.WhenAll(LoadEquipmentAsync(), LoadBorrowingsAsync(), LoadBorrowersAsync());
+            return results.All(ok => ok);
         }
         finally
         {
@@ -221,6 +262,27 @@ public partial class MainViewModel : ViewModelBase
         foreach (var b in result.Value!)
             ActiveBorrowings.Add(b);
         IsBorrowingsEmpty = ActiveBorrowings.Count == 0;
+        return true;
+    }
+
+    private async Task<bool> LoadBorrowersAsync()
+    {
+        var version = ++_borrowersLoadVersion;
+        var result = await _students.GetStudentsAsync();
+        if (version != _borrowersLoadVersion)
+            return true;
+
+        if (!result.Success)
+        {
+            StatusMessage = result.Message ?? "Could not load students.";
+            return false;
+        }
+
+        var selectedId = SelectedBorrower?.Id;
+        Borrowers.Clear();
+        foreach (var s in result.Value!)
+            Borrowers.Add(s);
+        SelectedBorrower = Borrowers.FirstOrDefault(s => s.Id == selectedId);
         return true;
     }
 }
