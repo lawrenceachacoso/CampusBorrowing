@@ -19,6 +19,16 @@ public class EquipmentManagementService
         _equipment = equipment;
     }
 
+    public async Task<OperationResult<IReadOnlyList<Equipment>>> GetAllAsync()
+    {
+        try { return OperationResult<IReadOnlyList<Equipment>>.Ok(await _equipment.GetAllAsync()); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return OperationResult<IReadOnlyList<Equipment>>.Fail(OperationStatus.DatabaseError,
+                "Could not load equipment from the database. Check that PostgreSQL is running, then press Refresh.");
+        }
+    }
+
     // BR-06: identifier and name required; type/description optional; the item starts available.
     public async Task<OperationResult<Equipment>> RegisterAsync(
         string? identifier, string? name, string? type, string? description)

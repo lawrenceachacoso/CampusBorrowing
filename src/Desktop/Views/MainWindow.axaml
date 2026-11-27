@@ -89,6 +89,10 @@
                     Command="{Binding ShowEquipmentAdminCommand}"
                     HorizontalAlignment="Stretch" />
 
+            <Button Content="History / Search"
+                    Command="{Binding ShowHistoryCommand}"
+                    HorizontalAlignment="Stretch" />
+
             <Button Content="Refresh"
                     Command="{Binding RefreshCommand}"
                     HorizontalAlignment="Stretch" />
@@ -104,15 +108,19 @@
                      SelectedItem="{Binding SelectedEquipment}"
                      Height="230">
                 <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="dom:Equipment">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="Bold" />
-                            <TextBlock Text="{Binding Identifier, StringFormat='Identifier: {0}'}" FontSize="11" />
-                            <TextBlock Text="{Binding Availability, StringFormat='Available: {0}'}" FontSize="11" />
+                    <DataTemplate x:DataType="vm:EquipmentRow">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <CheckBox IsChecked="{Binding IsChecked}" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Identifier, StringFormat='Identifier: {0}'}" FontSize="11" />
+                                <TextBlock Text="{Binding Availability, StringFormat='Available: {0}'}" FontSize="11" />
+                            </StackPanel>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <TextBlock Text="Select one item to borrow it, or tick two or more for a multi-item checkout." FontSize="11" Foreground="#555555" />
             <TextBlock Text="No equipment found." FontStyle="Italic" Foreground="#555555"
                        IsVisible="{Binding IsEquipmentEmpty}" />
 
@@ -134,10 +142,12 @@
             <TextBlock Text="Expected return date" FontWeight="Bold" Margin="0,8,0,0" />
             <CalendarDatePicker SelectedDate="{Binding ExpectedReturnInput}" />
 
-            <Button Content="Borrow Equipment"
-                    Command="{Binding BorrowCommand}"
-                    HorizontalAlignment="Stretch"
-                    Margin="0,8,0,0" />
+            <WrapPanel Margin="0,8,0,0">
+                <Button Content="Borrow selected item"
+                        Command="{Binding BorrowCommand}" />
+                <Button Content="Check out ticked items"
+                        Command="{Binding CheckOutTickedCommand}" />
+            </WrapPanel>
 
             <Border Background="#EEEEEE" Padding="8" Margin="0,16,0,0">
                 <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
@@ -279,6 +289,76 @@
                 </Border>
             </StackPanel>
         </Grid>
+
+        <!-- UC-07 to UC-09: related history and server-side search -->
+        <ScrollViewer Grid.Column="1" IsVisible="{Binding IsHistoryViewActive}">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Borrowing Histories and Search" FontSize="18" FontWeight="Bold" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding BorrowingHistoryPage.IsBusy}" />
+            <Button Content="Refresh students and equipment" Command="{Binding BorrowingHistoryPage.RefreshCommand}" HorizontalAlignment="Left" />
+            <Grid ColumnDefinitions="*,*">
+              <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Text="Student history (UC-07)" FontWeight="Bold" />
+                <ComboBox ItemsSource="{Binding BorrowingHistoryPage.StudentChoices}" SelectedItem="{Binding BorrowingHistoryPage.SelectedStudentChoice}" PlaceholderText="Select a student">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudentChoice"><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <ListBox ItemsSource="{Binding BorrowingHistoryPage.StudentHistory}" Height="150">
+                  <ListBox.ItemTemplate><DataTemplate>
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding StudentName, StringFormat='Student: {0}'}" FontWeight="Bold" />
+                      <TextBlock Text="{Binding EquipmentName, StringFormat='Equipment: {0}'}" />
+                      <TextBlock Text="{Binding BorrowDate, StringFormat='Checked out: {0:yyyy-MM-dd}'}" />
+                      <TextBlock Text="{Binding ExpectedReturnDate, StringFormat='Expected: {0:yyyy-MM-dd}'}" />
+                      <TextBlock Text="{Binding Status, StringFormat='Status: {0}'}" />
+                      <TextBlock Text="{Binding ReturnedAt, StringFormat='Returned: {0:yyyy-MM-dd}'}" />
+                    </StackPanel>
+                  </DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="No borrowing history for this student." IsVisible="{Binding BorrowingHistoryPage.StudentHistoryEmpty}" FontStyle="Italic" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Text="Equipment history (UC-08)" FontWeight="Bold" />
+                <ComboBox ItemsSource="{Binding BorrowingHistoryPage.EquipmentChoices}" SelectedItem="{Binding BorrowingHistoryPage.SelectedEquipmentChoice}" PlaceholderText="Select equipment">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:EquipmentChoice"><TextBlock Text="{Binding DisplayName}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <ListBox ItemsSource="{Binding BorrowingHistoryPage.EquipmentHistory}" Height="150">
+                  <ListBox.ItemTemplate><DataTemplate>
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding EquipmentName, StringFormat='Equipment: {0}'}" FontWeight="Bold" />
+                      <TextBlock Text="{Binding StudentName, StringFormat='Student: {0}'}" />
+                      <TextBlock Text="{Binding BorrowDate, StringFormat='Checked out: {0:yyyy-MM-dd}'}" />
+                      <TextBlock Text="{Binding ExpectedReturnDate, StringFormat='Expected: {0:yyyy-MM-dd}'}" />
+                      <TextBlock Text="{Binding Status, StringFormat='Status: {0}'}" />
+                      <TextBlock Text="{Binding ReturnedAt, StringFormat='Returned: {0:yyyy-MM-dd}'}" />
+                    </StackPanel>
+                  </DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="No borrowing history for this equipment." IsVisible="{Binding BorrowingHistoryPage.EquipmentHistoryEmpty}" FontStyle="Italic" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="Search, filter and sort all borrowings (UC-09)" FontWeight="Bold" Margin="0,6,0,0" />
+            <TextBox Watermark="Student name, student number, or equipment name" Text="{Binding BorrowingHistoryPage.SearchText}" />
+            <WrapPanel>
+              <ComboBox ItemsSource="{Binding BorrowingHistoryPage.StatusOptions}" SelectedItem="{Binding BorrowingHistoryPage.StatusFilter}" />
+              <ComboBox ItemsSource="{Binding BorrowingHistoryPage.SortOptions}" SelectedItem="{Binding BorrowingHistoryPage.SortField}" />
+              <ComboBox ItemsSource="{Binding BorrowingHistoryPage.DirectionOptions}" SelectedItem="{Binding BorrowingHistoryPage.SortDirection}" />
+              <Button Content="Search" Command="{Binding BorrowingHistoryPage.SearchCommand}" />
+              <Button Content="Clear criteria" Command="{Binding BorrowingHistoryPage.ClearCriteriaCommand}" />
+            </WrapPanel>
+            <ListBox ItemsSource="{Binding BorrowingHistoryPage.Results}" Height="180">
+              <ListBox.ItemTemplate><DataTemplate>
+                <Grid ColumnDefinitions="*,*,*,*,*" Margin="4">
+                  <TextBlock Grid.Column="0" Text="{Binding StudentName}" />
+                  <TextBlock Grid.Column="1" Text="{Binding EquipmentName}" />
+                  <TextBlock Grid.Column="2" Text="{Binding BorrowDate, StringFormat='Out: {0:yyyy-MM-dd}'}" />
+                  <TextBlock Grid.Column="3" Text="{Binding ExpectedReturnDate, StringFormat='Due: {0:yyyy-MM-dd}'}" />
+                  <TextBlock Grid.Column="4" Text="{Binding Status}" />
+                </Grid>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Border Background="#EEEEEE" Padding="8"><TextBlock Text="{Binding BorrowingHistoryPage.StatusMessage}" TextWrapping="Wrap" /></Border>
+          </StackPanel>
+        </ScrollViewer>
 
     </Grid>
 

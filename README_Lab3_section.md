@@ -1,6 +1,8 @@
 
 ---
 
+> Historical documentation for Laboratory Activity 3. Its SQLite and architecture details describe that earlier version and are superseded by the PostgreSQL implementation documented in the current [README](README.md).
+
 # Laboratory Activity 3 – From In-Memory Data to Persistent Storage
 
 Lab 3 replaces the in-memory repositories with a SQLite database accessed through Entity Framework Core 8.
@@ -12,7 +14,7 @@ view is database-diagram.png
 
 ## 1. Relational Database Design
 
-![Database diagram](docs/database-diagram.png)
+![Database diagram](docs/screenshots/database-diagram.png)
 
 | Table | Columns | Keys and constraints |
 |---|---|---|

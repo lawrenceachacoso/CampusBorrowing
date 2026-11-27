@@ -39,6 +39,50 @@ public class EfBorrowingRepository : IBorrowingRepository
         ).ToListAsync(ct);
     }
 
+    public Task<List<BorrowingHistoryRow>> GetStudentHistoryAsync(int studentId, CancellationToken ct = default) =>
+        QueryHistoryAsync(studentId, null, null, BorrowingStatusFilter.All, BorrowingSortField.CheckoutDate, SortDirection.Descending, ct);
+
+    public Task<List<BorrowingHistoryRow>> GetEquipmentHistoryAsync(int equipmentId, CancellationToken ct = default) =>
+        QueryHistoryAsync(null, equipmentId, null, BorrowingStatusFilter.All, BorrowingSortField.CheckoutDate, SortDirection.Descending, ct);
+
+    public Task<List<BorrowingHistoryRow>> SearchAsync(string? text, BorrowingStatusFilter status,
+        BorrowingSortField sortField, SortDirection direction, CancellationToken ct = default) =>
+        QueryHistoryAsync(null, null, text, status, sortField, direction, ct);
+
+    private async Task<List<BorrowingHistoryRow>> QueryHistoryAsync(int? studentId, int? equipmentId, string? text,
+        BorrowingStatusFilter status, BorrowingSortField sortField, SortDirection direction, CancellationToken ct)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var query = from b in db.Borrowings.AsNoTracking()
+                    join s in db.Students.AsNoTracking() on b.StudentId equals s.Id
+                    join e in db.Equipment.AsNoTracking() on b.EquipmentId equals e.Id
+                    select new { Borrowing = b, Student = s, Equipment = e };
+        if (studentId.HasValue) query = query.Where(x => x.Student.Id == studentId.Value);
+        if (equipmentId.HasValue) query = query.Where(x => x.Equipment.Id == equipmentId.Value);
+        if (status == BorrowingStatusFilter.Active) query = query.Where(x => x.Borrowing.Status == BorrowingStatus.Active);
+        if (status == BorrowingStatusFilter.Returned) query = query.Where(x => x.Borrowing.Status == BorrowingStatus.Returned);
+        var term = text?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            var pattern = $"%{term}%";
+            query = query.Where(x => EF.Functions.ILike(x.Student.Name, pattern) ||
+                                     EF.Functions.ILike(x.Student.StudentNumber, pattern) ||
+                                     EF.Functions.ILike(x.Equipment.Name, pattern));
+        }
+        var ordered = sortField == BorrowingSortField.ExpectedReturnDate
+            ? direction == SortDirection.Ascending
+                ? query.OrderBy(x => x.Borrowing.ReturnDate).ThenBy(x => x.Borrowing.Id)
+                : query.OrderByDescending(x => x.Borrowing.ReturnDate).ThenBy(x => x.Borrowing.Id)
+            : direction == SortDirection.Ascending
+                ? query.OrderBy(x => x.Borrowing.BorrowDate).ThenBy(x => x.Borrowing.Id)
+                : query.OrderByDescending(x => x.Borrowing.BorrowDate).ThenBy(x => x.Borrowing.Id);
+        return await ordered.Select(x => new BorrowingHistoryRow(
+            x.Borrowing.Id, x.Student.Id, x.Student.Name, x.Student.StudentNumber,
+            x.Equipment.Id, x.Equipment.Name, x.Equipment.Identifier,
+            x.Borrowing.BorrowDate, x.Borrowing.ReturnDate, x.Borrowing.Status, x.Borrowing.ReturnedAt))
+            .ToListAsync(ct);
+    }
+
     public async Task<OperationResult<IReadOnlyList<Borrowing>>> CheckOutAsync(
         int studentId,
         IReadOnlyList<int> equipmentIds,

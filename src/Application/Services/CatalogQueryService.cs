@@ -1,6 +1,7 @@
 using CampusBorrowing.Application.Interfaces;
 using CampusBorrowing.Application.Models;
 using CampusBorrowing.Domain;
+using System.Net.Http;
 
 namespace CampusBorrowing.Application.Services;
 
@@ -13,14 +14,17 @@ public class CatalogQueryService
         "Could not load data from the database. Check that PostgreSQL is running, then press Refresh.";
 
     private readonly IEquipmentRepository _equipmentRepository;
+    private readonly IStudentRepository _studentRepository;
     private readonly IBorrowingRepository _borrowingRepository;
 
     public CatalogQueryService(
         IEquipmentRepository equipmentRepository,
-        IBorrowingRepository borrowingRepository)
+        IBorrowingRepository borrowingRepository,
+        IStudentRepository studentRepository)
     {
         _equipmentRepository = equipmentRepository;
         _borrowingRepository = borrowingRepository;
+        _studentRepository = studentRepository;
     }
 
     public async Task<OperationResult<IReadOnlyList<Equipment>>> GetEquipmentAsync(bool availableOnly)
@@ -34,7 +38,7 @@ public class CatalogQueryService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return OperationResult<IReadOnlyList<Equipment>>.Fail(OperationStatus.DatabaseError, LoadErrorMessage);
+            return OperationResult<IReadOnlyList<Equipment>>.Fail(OperationStatus.DatabaseError, ErrorMessage(ex));
         }
     }
 
@@ -47,7 +51,53 @@ public class CatalogQueryService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return OperationResult<IReadOnlyList<ActiveBorrowingDetails>>.Fail(OperationStatus.DatabaseError, LoadErrorMessage);
+            return OperationResult<IReadOnlyList<ActiveBorrowingDetails>>.Fail(OperationStatus.DatabaseError, ErrorMessage(ex));
         }
     }
+
+    public Task<OperationResult<IReadOnlyList<BorrowingHistoryRow>>> GetStudentHistoryAsync(int id) =>
+        LoadHistoryAsync(async () =>
+        {
+            if (await _studentRepository.GetStudentByIdAsync(id) is null)
+                throw new MissingHistorySubjectException("That student no longer exists. Refresh the choices and select again.");
+            return await _borrowingRepository.GetStudentHistoryAsync(id);
+        });
+
+    public Task<OperationResult<IReadOnlyList<BorrowingHistoryRow>>> GetEquipmentHistoryAsync(int id) =>
+        LoadHistoryAsync(async () =>
+        {
+            if (await _equipmentRepository.GetEquipmentAsync(id) is null)
+                throw new MissingHistorySubjectException("That equipment record no longer exists. Refresh the choices and select again.");
+            return await _borrowingRepository.GetEquipmentHistoryAsync(id);
+        });
+
+    public Task<OperationResult<IReadOnlyList<BorrowingHistoryRow>>> SearchBorrowingsAsync(
+        string? text, BorrowingStatusFilter status, BorrowingSortField sortField, SortDirection direction) =>
+        LoadHistoryAsync(() => _borrowingRepository.SearchAsync(text, status, sortField, direction));
+
+    private static async Task<OperationResult<IReadOnlyList<BorrowingHistoryRow>>> LoadHistoryAsync(
+        Func<Task<List<BorrowingHistoryRow>>> load)
+    {
+        try
+        {
+            return OperationResult<IReadOnlyList<BorrowingHistoryRow>>.Ok(await load());
+        }
+        catch (MissingHistorySubjectException ex)
+        {
+            return OperationResult<IReadOnlyList<BorrowingHistoryRow>>.Fail(OperationStatus.Rejected, ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return OperationResult<IReadOnlyList<BorrowingHistoryRow>>.Fail(
+                OperationStatus.DatabaseError, ErrorMessage(ex));
+        }
+    }
+
+    private static string ErrorMessage(Exception ex) => ex is HttpRequestException { StatusCode: null }
+        ? "Cannot reach the Campus Borrowing API. Check that it is running, then refresh."
+        : ex is HttpRequestException { StatusCode: { } code }
+            ? $"The API returned HTTP {(int)code}. The request could not be completed; refresh and try again."
+            : LoadErrorMessage;
+
+    private sealed class MissingHistorySubjectException(string message) : Exception(message);
 }

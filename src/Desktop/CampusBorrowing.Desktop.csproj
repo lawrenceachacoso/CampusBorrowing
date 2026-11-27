@@ -10,6 +10,7 @@
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <None Update="appsettings.json"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
   </ItemGroup>
 
   <ItemGroup>
@@ -32,6 +33,5 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Application\CampusBorrowing.Application.csproj" />
-    <ProjectReference Include="..\Infrastructure\CampusBorrowing.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
