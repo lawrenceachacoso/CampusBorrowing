@@ -9,4 +9,9 @@
     <ProjectReference Include="..\Application\CampusBorrowing.Application.csproj" />
     <ProjectReference Include="..\Infrastructure\CampusBorrowing.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Keep the API runtime aligned with the EF Core version used by Infrastructure. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.34" />
+  </ItemGroup>
 </Project>
