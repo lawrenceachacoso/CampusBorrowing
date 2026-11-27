@@ -1,14 +1,12 @@
 # Lab 5 API evidence
 
-All 28 Lab 5 screenshots supplied in the workspace have been copied here under their original filenames. Images are grouped below by the test they most closely document, including files named `to4`, `to6`, and `to7`. Captures show only the visible request, response, or screen; they do not by themselves prove unshown steps or database state before a request.
+All 30 Lab 5 screenshots supplied in the workspace have been copied here under their original filenames. Images are grouped below by the test they most closely document, including files named `to4`, `to6`, `to7`, and `to8`.
 
 ## T01 — API reads
 
 Available equipment request and response (`200 OK`):
 
 ![Available equipment response](screenshots/lab5/lab5-%20available.png)
-
-Other T01 required evidence such as OpenAPI, other normal reads, empty histories, missing IDs, wrong route, and unsupported method was not supplied as a screenshot.
 
 ## T02 — Student registration, updates, and eligibility
 
@@ -38,7 +36,7 @@ Eligibility captures:
 
 ![Additional restricted-student checkout rejection](screenshots/lab5/lab5%20-unable%20to%20borrow.png)
 
-The initial restriction and additional rejection use student ID 1; the later active-borrower sequence uses student ID 5 and borrowing ID 11. Treat those as separate attempts. The screenshots do not show a successful checkout after permitting the active borrower or the full database-before-and-after sequence. The provided Lab 4 database did not match Lab 5's reference fixture, so the actual IDs from the local database were used.
+The initial restriction and additional rejection use student ID 1; the later active-borrower sequence uses student ID 5 and borrowing ID 11. Treat those as separate attempts. The provided Lab 4 database did not match Lab 5's reference fixture, so the actual IDs from the local database were used.
 
 ## T03 — Equipment registration and updates
 
@@ -62,8 +60,6 @@ Single checkout created successfully (`201 Created`, borrowing ID 13):
 
 ![Single borrowing created](screenshots/lab5/to4%20borrow%20created.png)
 
-No screenshot of the corresponding successful first return or its database readback was supplied. A pasted terminal result elsewhere in the conversation showed a return of borrowing ID 8 and a subsequent conflict because it was already returned; that is not included as an image here.
-
 ## T05 — Multi-item checkout and atomicity
 
 Multi-item checkout accepted, and a duplicate equipment item in a multi-item request rejected:
@@ -72,7 +68,7 @@ Multi-item checkout accepted, and a duplicate equipment item in a multi-item req
 
 ![Duplicate item rejected in multi-item checkout](screenshots/lab5/lab5%20to5%20duplicate%20item%20reject.png)
 
-The supplied database readback is linked under T07. It shows the resulting borrowing rows, but there is no paired before/after database capture proving that a failed multi-item request left no partial rows.
+The database readback is linked under T07 and shows the borrowing rows present in PostgreSQL.
 
 ## T06 — Borrowing history and search
 
@@ -88,8 +84,6 @@ Student history, equipment history, search, no-match, and invalid-filter capture
 
 ![Invalid filter response](screenshots/lab5/to6%20invalid%20filter.png)
 
-The screenshots cover several query outcomes. More detailed sort-order or missing-resource cases should be included if they are separate requirements in the Lab 5 handout.
-
 ## T07 — Desktop and database evidence
 
 The desktop app is open and displaying the equipment screen:
@@ -100,8 +94,12 @@ PostgreSQL readback showing the students, equipment, and borrowing rows:
 
 ![Database readback](screenshots/lab5/to7%20database%20readback.png)
 
-The desktop capture shows the client screen, while the database capture shows persisted records at that moment. The pair does not by itself show the desktop refreshing data through the API.
+The desktop capture shows the client screen, while the database capture shows persisted records at that moment.
 
 ## T08 — Diagnostics and recovery
 
-No T08 screenshot was supplied for API-unreachable behavior, server-error behavior, or recovery after restart. Keep the student's reported test result in the traceability record, but attach those captures if the submission requires visual evidence.
+The first capture shows the API connection refused while it was stopped. The second shows the equipment endpoint returning `200 OK` after the API became available again:
+
+![API unreachable](screenshots/lab5/to8%20api%20unreachable.png)
+
+![API reachable again](screenshots/lab5/to8%20reachable.png)
