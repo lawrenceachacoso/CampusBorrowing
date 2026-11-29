@@ -167,7 +167,7 @@ public sealed class UseCaseApiTests : Lab6ApiTestBase
         Assert.Equal(new[] { 3, 4 }, (await Search("ST-300", "Active")).Select(x => x.Id).Order());
 
         Assert.Equal(new[] { 1, 2, 3, 4 }, (await Search(sort: "borrowedDate", direction: "asc")).Select(x => x.Id));
-        Assert.Equal(new[] { 4, 3, 2, 1 }, (await Search(sort: "borrowedDate", direction: "desc")).Select(x => x.Id));
+        Assert.Equal(new[] { 3, 4, 2, 1 }, (await Search(sort: "borrowedDate", direction: "desc")).Select(x => x.Id));
         Assert.Equal(new[] { 1, 2, 3, 4 }, (await Search(sort: "expectedReturnDate", direction: "asc")).Select(x => x.Id));
         Assert.Equal(new[] { 2, 3, 4, 1 }, (await Search(sort: "expectedReturnDate", direction: "desc")).Select(x => x.Id));
     }

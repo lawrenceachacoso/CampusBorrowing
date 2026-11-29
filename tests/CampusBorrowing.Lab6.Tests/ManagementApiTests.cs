@@ -45,7 +45,7 @@ public sealed class ManagementApiTests : Lab6ApiTestBase
         Assert.Equal("Ada Updated", updated.FullName);
         Assert.Equal("ada@example.test", updated.Contact);
         var history = await GetJsonAsync<List<BorrowDto>>("/api/v1/students/1/borrowings");
-        Assert.Equal(new[] { (1, 1), (2, 3) }, history.Select(x => (x.StudentId, x.EquipmentId)).OrderBy(x => x.Item2));
+        Assert.Equal(new[] { (1, 1), (1, 3) }, history.Select(x => (x.StudentId, x.EquipmentId)).OrderBy(x => x.Item2));
         Assert.Equal(2, await ScalarIntAsync("SELECT COUNT(*) FROM \"Borrowings\" WHERE \"StudentId\"=1"));
     }
 
@@ -139,7 +139,7 @@ public sealed class ManagementApiTests : Lab6ApiTestBase
     public async Task TC6_E03_protocol_errors_have_correct_status_and_leave_state_unchanged()
     {
         var before = await ScalarIntAsync("SELECT COUNT(*) FROM \"Borrowings\"");
-        using (var badJson = await Client.PostAsync("/api/v1/students", new StringContent("{")))
+        using (var badJson = await Client.PostAsync("/api/v1/students", new StringContent("{", System.Text.Encoding.UTF8, "application/json")))
         {
             Assert.Equal(HttpStatusCode.BadRequest, badJson.StatusCode);
             Assert.Equal("validation_error", (await badJson.Content.ReadFromJsonAsync<ErrorDto>())!.Code);
