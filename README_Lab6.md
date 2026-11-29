@@ -96,7 +96,7 @@ For the API restart observation, use a development database with test data. Keep
    Api__BaseUrl=http://localhost:5081/ dotnet run --project src/Desktop/CampusBorrowing.Desktop.csproj
    ```
 
-4. Click **Refresh** in the desktop app. While it waits, try switching screens and observe whether the window still responds. Press `Ctrl+C` in the proxy terminal when finished with this delayed-response part.
+4. Click **Refresh** in the desktop app. While it waits, try switching screens and observe whether the window still responds. During this check, use Refresh only; do not borrow or return equipment because the proxy forwards real requests to your API. Press `Ctrl+C` in the proxy terminal when finished with this delayed-response part.
 5. Close the desktop app. Stop the API with `Ctrl+C`, then start the desktop app normally (without the `Api__BaseUrl` override). Click **Refresh** and record the unreachable-API message and whether the window stays responsive.
 6. Start the API again and click **Refresh** to verify recovery. Save compact captures of the delayed state and the stopped/recovered API messages. Note any database change; the check should not create unintended writes.
 

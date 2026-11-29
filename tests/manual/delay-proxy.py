@@ -28,9 +28,35 @@ class DelayedProxy(BaseHTTPRequestHandler):
     def do_DELETE(self):
         self.forward()
 
+    def read_request_body(self):
+        transfer_encoding = self.headers.get("Transfer-Encoding", "").lower()
+        if "chunked" in transfer_encoding:
+            body = bytearray()
+            while True:
+                line = self.rfile.readline()
+                if not line:
+                    raise ConnectionError("Client closed before the chunked request body was complete.")
+                size = int(line.split(b";", 1)[0].strip(), 16)
+                if size == 0:
+                    while self.rfile.readline().strip():
+                        pass  # Consume optional chunk trailers.
+                    return bytes(body)
+                chunk = self.rfile.read(size)
+                if len(chunk) != size:
+                    raise ConnectionError("Client closed before the chunked request body was complete.")
+                body.extend(chunk)
+                if self.rfile.read(2) != b"\r\n":
+                    raise ConnectionError("Malformed chunked request body.")
+
+        content_length = int(self.headers.get("Content-Length", "0"))
+        body = self.rfile.read(content_length)
+        if len(body) != content_length:
+            raise ConnectionError("Client closed before the request body was complete.")
+        return body
+
     def forward(self):
-        body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        headers = {k: v for k, v in self.headers.items() if k.lower() not in {"host", "connection", "content-length"}}
+        body = self.read_request_body()
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in {"host", "connection", "content-length", "transfer-encoding"}}
         request = Request(self.upstream + self.path, data=body or None, headers=headers, method=self.command)
         time.sleep(self.delay_seconds)
         try:
