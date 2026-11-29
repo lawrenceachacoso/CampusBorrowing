@@ -96,8 +96,16 @@ internal sealed class ApiRepositories(HttpClient http) : IStudentRepository, IEq
         using (response)
         {
         if(response.IsSuccessStatusCode) return OperationResult<T>.Ok((await response.Content.ReadFromJsonAsync<T>(Json,ct))!);
-        var message="The API request failed."; try { var error=await response.Content.ReadFromJsonAsync<ErrorDto>(Json,ct); message=error?.Message??message; } catch {}
-        var status=response.StatusCode switch { HttpStatusCode.BadRequest=>OperationStatus.Rejected,HttpStatusCode.NotFound=>OperationStatus.Rejected,HttpStatusCode.Conflict=>OperationStatus.Conflict,_=>OperationStatus.DatabaseError };
+        var message="The API request failed.";
+        ErrorDto? error = null;
+        try { error=await response.Content.ReadFromJsonAsync<ErrorDto>(Json,ct); message=error?.Message??message; } catch {}
+        var status=error?.Code switch
+        {
+            "outcome_unknown" => OperationStatus.UnknownOutcome,
+            "conflict" => OperationStatus.Conflict,
+            "validation_error" or "invalid_query" or "invalid_checkout" or "duplicate" => OperationStatus.Rejected,
+            _ => response.StatusCode switch { HttpStatusCode.BadRequest=>OperationStatus.Rejected,HttpStatusCode.NotFound=>OperationStatus.Rejected,HttpStatusCode.Conflict=>OperationStatus.Conflict,_=>OperationStatus.DatabaseError }
+        };
         return OperationResult<T>.Fail(status,message);
         }
     }

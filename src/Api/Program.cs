@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CampusBorrowing.Api;
 using CampusBorrowing.Application.Interfaces;
 using CampusBorrowing.Application.Models;
@@ -12,17 +13,30 @@ builder.Configuration.AddUserSecrets<Program>(optional: true);
 var connectionString = builder.Configuration.GetConnectionString("CampusBorrowing")
     ?? throw new InvalidOperationException("Set ConnectionStrings:CampusBorrowing in API user-secrets.");
 builder.Services.AddPersistence(connectionString);
+builder.Services.AddSingleton<IBusinessClock, LocalBusinessClock>();
 builder.Services.AddTransient<BorrowEquipmentService>();
 builder.Services.AddTransient<ReturnEquipmentService>();
 builder.Services.AddTransient<CheckOutMultipleService>();
 builder.Services.AddTransient<StudentManagementService>();
 builder.Services.AddTransient<EquipmentManagementService>();
 builder.Services.AddTransient<CatalogQueryService>();
+// Match the published OpenAPI schemas and reject protected/unknown request fields.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
 var app = builder.Build();
 
 app.Use(async (ctx, next) =>
 {
     try { await next(); }
+    catch (BadHttpRequestException ex)
+    {
+        if (!ctx.Response.HasStarted)
+        {
+            ctx.Response.Clear(); ctx.Response.StatusCode = ex.StatusCode;
+            ctx.Response.ContentType = "application/json";
+            await ctx.Response.WriteAsJsonAsync(new ApiError("validation_error", "The request body or a request field is invalid."));
+        }
+    }
     catch (Exception)
     {
         if (!ctx.Response.HasStarted)
@@ -160,3 +174,5 @@ static async Task<BorrowingHistoryRow?> LoadOne(int id, IBorrowingRepository rep
 static BorrowingStatusFilter? ParseStatus(string? value) => value?.ToLowerInvariant() switch { null or "" or "all" => BorrowingStatusFilter.All, "active" => BorrowingStatusFilter.Active, "returned" => BorrowingStatusFilter.Returned, _ => null };
 static BorrowingSortField? ParseSort(string? value) => value?.ToLowerInvariant() switch { null or "" or "borroweddate" => BorrowingSortField.CheckoutDate, "expectedreturndate" => BorrowingSortField.ExpectedReturnDate, _ => null };
 static SortDirection? ParseDirection(string? value) => value?.ToLowerInvariant() switch { null or "" or "asc" => SortDirection.Ascending, "desc" => SortDirection.Descending, _ => null };
+
+public partial class Program { }

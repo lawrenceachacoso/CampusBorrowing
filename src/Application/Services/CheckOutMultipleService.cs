@@ -7,10 +7,12 @@ namespace CampusBorrowing.Application.Services;
 public class CheckOutMultipleService
 {
     private readonly IBorrowingRepository _borrowingRepository;
+    private readonly IBusinessClock _clock;
 
-    public CheckOutMultipleService(IBorrowingRepository borrowingRepository)
+    public CheckOutMultipleService(IBorrowingRepository borrowingRepository, IBusinessClock clock)
     {
         _borrowingRepository = borrowingRepository;
+        _clock = clock;
     }
 
     public async Task<OperationResult<IReadOnlyList<Borrowing>>> CheckOutAsync(
@@ -29,6 +31,6 @@ public class CheckOutMultipleService
                 OperationStatus.Rejected, "The same item was selected more than once.");
 
         return await _borrowingRepository.CheckOutAsync(
-            studentId, equipmentIds, LocalDate.Today, expectedReturnDate, ct);
+            studentId, equipmentIds, _clock.Today, expectedReturnDate, ct);
     }
 }

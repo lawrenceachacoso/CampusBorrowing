@@ -25,7 +25,9 @@ public partial class App : Avalonia.Application
     public override void OnFrameworkInitializationCompleted()
     {
         var configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json", optional: false).Build();
-        var apiBaseUrl = configuration["Api:BaseUrl"] ?? "http://localhost:5080/";
+        var apiBaseUrl = Environment.GetEnvironmentVariable("Api__BaseUrl")
+            ?? configuration["Api:BaseUrl"]
+            ?? "http://localhost:5080/";
 
         var services = new ServiceCollection();
         ConfigureServices(services, apiBaseUrl);
@@ -58,6 +60,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IBorrowingRepository>(sp => sp.GetRequiredService<ApiRepositories>());
 
         // Application services
+        services.AddSingleton<IBusinessClock, LocalBusinessClock>();
         services.AddTransient<BorrowEquipmentService>();
         services.AddTransient<ReturnEquipmentService>();
         services.AddTransient<CheckOutMultipleService>();

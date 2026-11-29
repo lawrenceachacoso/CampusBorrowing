@@ -71,6 +71,8 @@ The checked-in PostgreSQL migrations are under `src/Infrastructure/Migrations/`.
 
 - [Laboratory Activity 5 API setup and contract](README_Lab5.md)
 - [Lab 5 traceability and test record](docs/Lab5_Traceability.md)
+- [Laboratory Activity 6 test setup and run guide](README_Lab6.md)
+- [Lab 6 traceability and execution record](docs/Lab6_Traceability_and_Execution.md)
 - [Laboratory Activity 4 use-case catalog and adapted suite](docs/Lab4_Use_Case_Catalog_and_Suite.md)
 - [Use-case diagram](docs/Lab4_Use_Case_Diagram.md)
 - [Traceability and evidence plan](docs/Lab4_Traceability_and_Evidence.md)
