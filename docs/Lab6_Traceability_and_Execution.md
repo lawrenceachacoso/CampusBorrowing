@@ -74,8 +74,26 @@ The test doubles in E07 prove only client behavior and retry count. They do not 
 | Codex rerun after connection fix, 2026-11-29 | Test project compiled successfully; 3 adapter tests passed and 21 PostgreSQL tests were skipped because `CAMPUSBORROWING_TEST_ADMIN` is not configured in this environment. The PostgreSQL retest on Linux Mint remains pending. |
 | Linux Mint PostgreSQL run after connection fix, 2026-11-29 | 21 tests passed. Three assertions failed: malformed JSON was sent as `text/plain` and correctly received 415; the student-link expectation used the wrong fixture student ID; the descending checkout-date expectation contradicted the repository's deterministic ascending-ID tie-break. The test requests and expectations were corrected in commit `0b28c48`. |
 | Linux Mint final PostgreSQL run, 2026-11-29 | **24 passed, 0 failed, 0 skipped**; test duration 53.5 seconds; build succeeded in 81.5 seconds. User confirmed the full run after commit `0b28c48`. |
-| Manual acceptance MA6-01 | Record date, observed loading/responsiveness, stopped-API message, recovery, and evidence path after running manually. |
-| Manual acceptance MA6-02 | Record date, OpenAPI/independent HTTP result, desktop refresh result, source inspection, and evidence path after running manually. |
+| Manual acceptance MA6-01 | Record the date, whether the window remained responsive during the delayed refresh, the stopped-API message, the recovery result, and the screenshot paths. |
+| Manual acceptance MA6-02 | Record the date, OpenAPI and independent HTTP results, the desktop refresh result for the API-created test item, the source-boundary result, and the screenshot paths. |
+
+### Lab 6 evidence index
+
+Place the screenshots in `docs/screenshots/lab6/`, keep their supplied filenames, and add each exact filename and observed result below after the files are collected.
+
+| Evidence | What the image should show | Screenshot filename / observed result |
+|---|---|---|
+| Automated tests | Final terminal summary: 24 passed, 0 failed, 0 skipped | Pending screenshot |
+| MA6-01 delayed refresh | Desktop still responds while Refresh waits through the delay proxy | Pending screenshot and observation |
+| MA6-01 stopped API | Desktop connection message after Refresh with the API stopped | Pending screenshot and observation |
+| MA6-01 recovery | Desktop Refresh succeeds after restarting the API | Pending screenshot and observation |
+| MA6-02 OpenAPI | Browser address bar and loaded `/openapi/v1.json` document | Pending screenshot |
+| MA6-02 independent API request | Terminal command and successful HTTP response from `curl` | Pending screenshot |
+| MA6-02 desktop sync | Desktop list showing the test item created through the API after Refresh | Pending screenshot and observation |
+| TC6-E08 before restart | Successful GET for the chosen borrowing ID before stopping the API | Pending screenshot |
+| TC6-E08 after restart | Successful GET for that same borrowing ID after restarting the API | Pending screenshot |
+| TC6-E08 database readback | PostgreSQL row matching the same borrowing ID and relationships | Pending screenshot |
+| Source boundary | Desktop Application project reference and `HttpClient`/`ApiRepositories` wiring, with no Infrastructure/DbContext reference | Pending screenshot |
 
 ### Corrections made during Lab 6 work
 
