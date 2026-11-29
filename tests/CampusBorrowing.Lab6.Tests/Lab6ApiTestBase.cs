@@ -22,6 +22,7 @@ public abstract class Lab6ApiTestBase : IAsyncLifetime
     private string? _adminConnectionString;
     private string? _testDatabaseName;
     private string? _testConnectionString;
+    private string? _previousConnectionOverride;
 
     protected HttpClient Client { get; private set; } = null!;
     protected string TestConnectionString => _testConnectionString!;
@@ -63,12 +64,24 @@ public abstract class Lab6ApiTestBase : IAsyncLifetime
                 services.AddSingleton<IBusinessClock, FixedBusinessClock>();
             });
         });
-        Client = _factory.CreateClient(); // API applies migrations before the fixture is loaded.
+        // Program reads this explicit override after user-secrets so a developer's
+        // application database can never win over the disposable test database.
+        _previousConnectionOverride = Environment.GetEnvironmentVariable("CAMPUSBORROWING_CONNECTION_STRING");
+        Environment.SetEnvironmentVariable("CAMPUSBORROWING_CONNECTION_STRING", _testConnectionString);
+        try
+        {
+            Client = _factory.CreateClient(); // API applies migrations before the fixture is loaded.
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CAMPUSBORROWING_CONNECTION_STRING", _previousConnectionOverride);
+        }
         await ResetFixtureAsync();
     }
 
     public async Task DisposeAsync()
     {
+        Environment.SetEnvironmentVariable("CAMPUSBORROWING_CONNECTION_STRING", _previousConnectionOverride);
         Client?.Dispose();
         _factory?.Dispose();
         if (_testDatabaseName is null || _adminConnectionString is null) return;

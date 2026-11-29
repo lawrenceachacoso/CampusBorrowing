@@ -70,6 +70,8 @@ The test doubles in E07 prove only client behavior and retry count. They do not 
 | Run | Result |
 |---|---|
 | Codex run, 2026-11-29 | Solution build succeeded with 0 warnings/errors. `dotnet test` passed the 3 E07 adapter tests; the 21 PostgreSQL-backed tests were skipped because `CAMPUSBORROWING_TEST_ADMIN` was not configured. No PostgreSQL test database was touched. |
+| Linux Mint first PostgreSQL run, 2026-11-29 | 3 tests succeeded and 21 failed during fixture setup with `42P01: relation "Borrowings" does not exist`. The API had loaded the developer's user-secrets connection string after the test host's in-memory override, while the fixture reset its separately created disposable database. The fixture failed before inserting or truncating test rows. The API may have applied pending migrations to the connection it selected. The correction gives the test host's disposable connection an explicit environment override that takes precedence over user-secrets. Retest pending. |
+| Codex rerun after connection fix, 2026-11-29 | Test project compiled successfully; 3 adapter tests passed and 21 PostgreSQL tests were skipped because `CAMPUSBORROWING_TEST_ADMIN` is not configured in this environment. The PostgreSQL retest on Linux Mint remains pending. |
 | Manual acceptance MA6-01 | Record date, observed loading/responsiveness, stopped-API message, recovery, and evidence path after running manually. |
 | Manual acceptance MA6-02 | Record date, OpenAPI/independent HTTP result, desktop refresh result, source inspection, and evidence path after running manually. |
 | PostgreSQL run on Linux Mint | Record `dotnet test` totals and attach its output after the documented command completes. |
@@ -78,5 +80,6 @@ The test doubles in E07 prove only client behavior and retry count. They do not 
 
 - Request-body JSON now rejects unmapped fields. This prevents an `isAvailable` update from being silently ignored and aligns request binding with the OpenAPI schemas' `additionalProperties: false`.
 - The desktop HTTP adapter now maps API error code `outcome_unknown` to `OperationStatus.UnknownOutcome`, preserving the no-retry instruction. Tests assert no automatic second request.
+- The API now honors `CAMPUSBORROWING_CONNECTION_STRING` before user-secrets, and the Lab 6 fixture sets it only while the test host starts. This ensures startup migrations and fixture setup both target the unique disposable test database. PostgreSQL retest is pending.
 
 Update this record with any discovered failures, their expected/observed result, diagnosis, correction and retest. Do not replace skipped or unrun results with “passed.”

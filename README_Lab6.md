@@ -25,7 +25,7 @@ Lab 6 adds a PostgreSQL-backed xUnit project to the existing solution. Tests run
    \q
    ```
 
-   The test project creates databases named `campus_borrowing_lab6_test_<random-id>` and removes each one when the test finishes. It refuses non-local database hosts. These tests do not connect to or clear the application database.
+   The test project creates databases named `campus_borrowing_lab6_test_<random-id>` and removes each one when the test finishes. It refuses non-local database hosts. The test host explicitly overrides the API connection string with its temporary database, even when local user-secrets exist. These tests do not connect to or clear the application database.
 
 3. From the repository root, enter the test-role password without putting it in shell history and run the suite:
 

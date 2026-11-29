@@ -10,7 +10,8 @@ using Microsoft.Extensions.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddUserSecrets<Program>(optional: true);
-var connectionString = builder.Configuration.GetConnectionString("CampusBorrowing")
+var connectionString = Environment.GetEnvironmentVariable("CAMPUSBORROWING_CONNECTION_STRING")
+    ?? builder.Configuration.GetConnectionString("CampusBorrowing")
     ?? throw new InvalidOperationException("Set ConnectionStrings:CampusBorrowing in API user-secrets.");
 builder.Services.AddPersistence(connectionString);
 builder.Services.AddSingleton<IBusinessClock, LocalBusinessClock>();
